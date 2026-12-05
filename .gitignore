@@ -1,0 +1,6 @@
+checkpoints/
+data/
+*.pth
+*.safetensors
+*.ckpt
+results_big/

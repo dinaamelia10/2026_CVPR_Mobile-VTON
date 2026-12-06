@@ -7,24 +7,34 @@
 
 ## 0. Status & Checklist Progres Terkini
 
-**Sudah selesai dikerjakan di laptop / Antigravity:**
-- [x] Clone repo resmi & membuat struktur folder `my_work/` (`scripts`, `notebooks`, `study`, `results_small`).
-- [x] Perbaikan remote `upstream` ke `https://github.com/tmllab/2026_CVPR_Mobile-VTON.git`.
-- [x] Update `.gitignore` (`checkpoints/`, `checkpoint/`, `data/`, `output/`, `*.pth`, `*.pt`, `*.safetensors`, `*.ckpt`, `results_big/`, `__pycache__/`, `.ipynb_checkpoints/`).
-- [x] Isi `my_work/LOG.md` untuk Hari 0.
-- [x] Buat skrip Kaggle di `my_work/scripts/`:
-  - `install_kaggle.sh` (install dependensi inferensi tanpa menimpa `torch` bawaan Kaggle dan melewati `mmcv`/`mmengine`/`pycocotools`).
-  - `check_env.py` (cek GPU, PyTorch, CUDA, paket, dan import modul `Mobile_VTON`).
-- [x] Buat template studi domain lokal di `my_work/study/`:
-  - `README.md`, `rubrik_penilaian.csv`, `izin_dan_daftar_foto.md`.
-- [x] Buat notebook Kaggle siap-pakai: `my_work/notebooks/mobile_vton_kaggle_hari1.ipynb` (sudah memakai `python inference.py` dari root repo, `--mixed_precision fp16`, dan auto-deteksi `CKPT_PATH`).
-- [x] Buat `my_work/results_small/.gitkeep` agar folder ikut terlacak Git.
+**Sudah selesai dikerjakan (sampai 7 Des 2026):**
+- [x] Setup repo fork (`dinaamelia10/2026_CVPR_Mobile-VTON`) & struktur `my_work/`.
+- [x] **Run Hari 1 SUKSES di Kaggle:** 8 gambar try-on VITON-HD (`paired`, `1024x768`, `fp16`, Tesla T4) berhasil dibuat dalam `268.9 detik` (termasuk load model) memakai `.venv_mobile_vton` (Python 3.10 + `torch==2.1.2+cu118` + `diffusers==0.32.2` + patch `torchao_quantizer.py` + `matplotlib`).
+- [x] Skrip bantuan di `my_work/scripts/`:
+  - `install_kaggle.sh` (sinkron dengan `torch==2.1.2+cu118` yang terverifikasi jalan).
+  - `check_env.py` (cek GPU & import modul).
+  - `eval_metrics.py` (profil parameter/ukuran per komponen + SSIM, LPIPS, FID).
+  - `prepare_study_data.py` (konversi foto studi ke `768x1024` RGB `.jpg` + auto-generate `test_pairs.txt` & `image_descriptions.txt`).
+- [x] Template studi domain lokal di `my_work/study/` (`README.md`, `rubrik_penilaian.csv`, `izin_dan_daftar_foto.md`).
 
-**Temuan penting dari pemeriksaan repo lokal:**
-1. **`origin` saat ini masih menunjuk ke `tmllab/2026_CVPR_Mobile-VTON.git`**, belum ke fork GitHub pribadi pengguna. Sebelum `git push`, pengguna wajib memastikan sudah melakukan Fork di GitHub lalu menjalankan `git remote set-url origin https://github.com/<USERNAME_GITHUB>/2026_CVPR_Mobile-VTON.git`.
-2. **`inference.py` ada di root repo** (`python inference.py`, bukan `Mobile_VTON_repo/inference.py`).
-3. **Lokasi `test_pairs.txt` terverifikasi di `inference.py:74`:** `inference.py` membaca `<data_dir>/test_pairs.txt`, sedangkan gambar dan deskripsi dibaca dari `<data_dir>/test/image/`, `<data_dir>/test/cloth/`, dan `<data_dir>/test/image_descriptions.txt`.
-4. **File ` environment.yaml` memiliki spasi di awal nama file** (bawaan repo resmi; biarkan apa adanya agar tidak konflik dengan `upstream`).
+**Rencana Sprint 3 Hari Terakhir (7–9 Des 2026):**
+- **Sisa Hari 1 (7 Des):**
+  1. Siapkan 8 foto studi Indonesia (`3` orang di `my_work/study/raw_person/`, `5` baju di `my_work/study/raw_cloth/`), jalankan `prepare_study_data.py`, lalu `git push`.
+  2. Di Kaggle: jalankan subset evaluasi VITON-HD (~50 gambar dengan menghapus/mengubah batas `if i >= 4` di `inference.py`) + `eval_metrics.py` untuk mendapat angka SSIM, LPIPS, FID, ukuran parameter model, dan waktu/gambar.
+- **Hari 2 (8 Des):**
+  1. Di Kaggle: `git pull` untuk menarik `my_work/study/study_dataset`, lalu jalankan inferensi pada 15 kombinasi pakaian Indonesia (`--order unpaired`) + sampel kontrol.
+  2. Minta 2–3 penilai mengisi `rubrik_penilaian.csv` (skor 1–5 + label `P`/`M`/`I`/`O`).
+  3. Uji ekspor komponen ringan (mis. `vae_decoder` / `denoiser_garment`) ke ONNX / TorchScript (catat ukuran atau error operasi yang tidak didukung sebagai temuan teknis).
+- **Hari 3 (9 Des):**
+  1. Simpan gambar hasil terbaik & contoh gagal ke `my_work/results_small/`, buat grid perbandingan & grafik ringkasan.
+  2. Rapikan `LOG.md`, laporan mata kuliah, dan postingan LinkedIn (cantumkan kredit Wan et al. CVPR 2026 & lisensi CC BY-NC-SA 4.0).
+
+**Temuan penting dari pemeriksaan repo lokal & run Kaggle pertama (6 Des 2026):**
+1. **Runtime Kaggle terbaru memakai Python 3.13.16 + `diffusers 0.42.0`**, yang menghapus `MultiControlNetModel` dan gagal build `tokenizers` untuk `transformers==4.42.0`. Solusi terverifikasi: `uv` Python 3.10 (`/kaggle/working/.venv_mobile_vton`) + `torch==2.0.1+cu118` + `numpy==1.26.4` + `diffusers==0.32.2` + `transformers==4.42.0` + `matplotlib` + patch `torchao_quantizer.py`. Sudah diotomatiskan di `my_work/scripts/install_kaggle.sh` dan `my_work/notebooks/mobile_vton_kaggle_hari1.ipynb`.
+2. **Fork GitHub pengguna:** `dinaamelia10` (sudah terlihat ter-clone di notebook Kaggle).
+3. **`inference.py` ada di root repo** (`python inference.py`, bukan `Mobile_VTON_repo/inference.py`), dan pada Kaggle harus dipanggil lewat `/kaggle/working/.venv_mobile_vton/bin/python inference.py`.
+4. **Lokasi `test_pairs.txt` terverifikasi di `inference.py:74`:** `inference.py` membaca `<data_dir>/test_pairs.txt`, sedangkan gambar dan deskripsi dibaca dari `<data_dir>/test/image/`, `<data_dir>/test/cloth/`, dan `<data_dir>/test/image_descriptions.txt`. Dataset VITON-HD pengguna di Kaggle (`dinaamel/viton-hd-mobile-vton`) terverifikasi memiliki 2032 pasang.
+5. **File ` environment.yaml` memiliki spasi di awal nama file** (bawaan repo resmi; biarkan apa adanya agar tidak konflik dengan `upstream`).
 
 **Belum dikerjakan (aksi pengguna berikutnya):**
 - [ ] Pastikan sudah Fork repo di GitHub -> perbaiki `origin` -> `git add .`, `git commit`, `git push -u origin main`.

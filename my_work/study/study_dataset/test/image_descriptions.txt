@@ -1,0 +1,5 @@
+batik_01.jpg: a short-sleeve brown and cream traditional Indonesian batik button-up shirt
+batik_02.jpg: a long-sleeve navy blue and gold traditional batik blouse
+pria_01.jpg: a short-sleeve dark green cotton polo shirt
+teks_01.jpg: a white short-sleeve t-shirt with bold black text reading JAKARTA STUDIO 2026 on the chest
+tunik_01.jpg: a long-sleeve sage green modest tunic top

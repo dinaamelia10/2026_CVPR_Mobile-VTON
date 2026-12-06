@@ -143,6 +143,7 @@ def parse_args():
     p.add_argument("--person_image_name", type=str, default=None)
     p.add_argument("--checkpoint_path", type=str, required=True,)
     p.add_argument("--scheduler_shift", type=float, default=3.0,)
+    p.add_argument("--max_batches", type=int, default=None, help="Max batches to process (None/0 = all)")
 
     return p.parse_args()
 
@@ -258,7 +259,7 @@ def main():
             autocast_dtype = torch.bfloat16
 
         for i, batch in enumerate(test_loader):
-            if i >= 4:
+            if args.max_batches and i >= args.max_batches:
                 break
             B = batch["cloth"].shape[0]
 

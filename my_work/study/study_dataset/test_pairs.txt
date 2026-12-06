@@ -1,0 +1,15 @@
+person_hijab.jpg batik_01.jpg
+person_hijab.jpg batik_02.jpg
+person_hijab.jpg pria_01.jpg
+person_hijab.jpg teks_01.jpg
+person_hijab.jpg tunik_01.jpg
+person_pria.jpg batik_01.jpg
+person_pria.jpg batik_02.jpg
+person_pria.jpg pria_01.jpg
+person_pria.jpg teks_01.jpg
+person_pria.jpg tunik_01.jpg
+person_wanita.jpg batik_01.jpg
+person_wanita.jpg batik_02.jpg
+person_wanita.jpg pria_01.jpg
+person_wanita.jpg teks_01.jpg
+person_wanita.jpg tunik_01.jpg

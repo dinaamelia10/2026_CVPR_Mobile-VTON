@@ -6,13 +6,11 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Iterable
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 WIDTH, HEIGHT, FPS = 1080, 1350, 24
-DURATION_SECONDS = 12
 BACKGROUND = (12, 19, 30)
 PANEL = (22, 32, 47)
 WHITE = (244, 247, 250)
@@ -30,6 +28,16 @@ def _font(size: int, bold: bool = False) -> ImageFont.ImageFont:
         if os.path.exists(candidate):
             return ImageFont.truetype(candidate, size=size)
     return ImageFont.load_default()
+
+
+def _garment_label(description: str | None) -> str:
+    """Use the user's garment description in the video, never a hard-coded garment."""
+    label = " ".join((description or "").strip().rstrip(".,;:").split())
+    for article in ("a ", "an ", "the "):
+        if label.lower().startswith(article):
+            label = label[len(article):]
+            break
+    return label or "uploaded garment"
 
 
 def _paste_image(canvas: Image.Image, image: Image.Image, box: tuple[int, int, int, int], *, contain: bool) -> None:
@@ -59,28 +67,35 @@ def _header(draw: ImageDraw.ImageDraw, kicker: str, title: str, subtitle: str) -
     draw.rounded_rectangle((64, 225, 1016, 231), radius=3, fill=(47, 64, 82))
 
 
-def _make_scenes(person: Image.Image, garment: Image.Image, result: Image.Image) -> list[Image.Image]:
+def _make_scenes(
+    person: Image.Image,
+    garment: Image.Image,
+    result: Image.Image,
+    garment_description: str | None,
+) -> list[Image.Image]:
     # The green is a visual design accent, not a model mask or ground-truth annotation.
+    garment_name = _garment_label(garment_description)
+
     inputs = Image.new("RGB", (WIDTH, HEIGHT), BACKGROUND)
     draw = ImageDraw.Draw(inputs)
-    _header(draw, "Mobile-VTON  |  Batik Edition", "From input to try-on", "Upload a person photo and a garment image")
+    _header(draw, "Mobile-VTON | Image-based demo", "Uploaded inputs", f"Person photo + garment: {garment_name}")
     card_y, card_h, card_w = 275, 900, 458
     for x in (64, 558):
         draw.rounded_rectangle((x, card_y, x + card_w, card_y + card_h), radius=24, fill=PANEL)
     _label(draw, (94, 300), "PERSON PHOTO")
-    _label(draw, (588, 300), "BATIK GARMENT")
+    _label(draw, (588, 300), "UPLOADED GARMENT")
     _paste_image(inputs, person, (88, 365, 410, 770), contain=False)
     _paste_image(inputs, garment, (582, 365, 410, 770), contain=True)
     draw.text((64, 1210), "Image-based virtual try-on", font=_font(25, bold=True), fill=WHITE)
-    draw.text((64, 1253), "Demo output generated from the uploaded inputs", font=_font(21), fill=MUTED)
+    draw.text((64, 1253), "Garment label follows the description entered in the demo", font=_font(21), fill=MUTED)
 
     output = Image.new("RGB", (WIDTH, HEIGHT), BACKGROUND)
     draw = ImageDraw.Draw(output)
-    _header(draw, "Mobile-VTON  |  Generated Result", "Batik virtual try-on", "A model-generated result from the uploaded images")
+    _header(draw, "Mobile-VTON | Generated result", "Virtual try-on", f"Generated result | {garment_name}")
     draw.rounded_rectangle((64, 275, 1016, 1190), radius=24, fill=PANEL)
     _paste_image(output, result, (84, 295, 912, 875), contain=True)
     _label(draw, (84, 1207), "GENERATED RESULT")
-    draw.text((84, 1260), "Virtual try-on preview  •  Mobile-VTON", font=_font(22), fill=MUTED)
+    draw.text((84, 1260), f"Mobile-VTON | {garment_name}", font=_font(22), fill=MUTED)
 
     opening = Image.new("RGB", (WIDTH, HEIGHT), BACKGROUND)
     draw = ImageDraw.Draw(opening)
@@ -88,9 +103,9 @@ def _make_scenes(person: Image.Image, garment: Image.Image, result: Image.Image)
     draw.rounded_rectangle((64, 70, 1016, 83), radius=6, fill=GREEN)
     draw.text((112, 290), "VIRTUAL", font=_font(34, bold=True), fill=GREEN)
     draw.text((105, 350), "TRY-ON", font=_font(100, bold=True), fill=WHITE)
-    draw.text((112, 490), "Indonesian Batik Edition", font=_font(36), fill=MUTED)
+    draw.text((112, 490), garment_name[:48].title(), font=_font(34), fill=MUTED)
     _paste_image(opening, result, (220, 590, 640, 570), contain=True)
-    draw.text((112, 1215), "Mobile-VTON  |  Image-based demo", font=_font(25, bold=True), fill=WHITE)
+    draw.text((112, 1215), "Mobile-VTON | Image-based demo", font=_font(25, bold=True), fill=WHITE)
     return [opening, inputs, output]
 
 
@@ -106,6 +121,7 @@ def create_linkedin_video(
     garment_image: Image.Image,
     result_image: Image.Image,
     output_path: str | os.PathLike[str],
+    garment_description: str | None = None,
 ) -> str:
     """Export a 12-second, 1080x1350 H.264 MP4; requires the ffmpeg executable."""
     ffmpeg = shutil.which("ffmpeg")
@@ -114,7 +130,7 @@ def create_linkedin_video(
 
     output = Path(output_path).expanduser().resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
-    scenes = _make_scenes(person_image, garment_image, result_image)
+    scenes = _make_scenes(person_image, garment_image, result_image, garment_description)
     scene_frames = [36, 60, 192]  # 1.5 s intro, 2.5 s inputs, 8 s result/closing.
     command = [
         ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-vcodec", "rawvideo",
@@ -125,7 +141,7 @@ def create_linkedin_video(
     process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     try:
         assert process.stdin is not None
-        for scene_index, (scene, frame_count) in enumerate(zip(scenes, scene_frames)):
+        for scene, frame_count in zip(scenes, scene_frames):
             for frame_index in range(frame_count):
                 fade_frames = min(8, frame_count // 4)
                 alpha = min(1.0, (frame_index + 1) / fade_frames, (frame_count - frame_index) / fade_frames)

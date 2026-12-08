@@ -118,7 +118,7 @@ def main():
     parser.add_argument("--share", action="store_true", help="Aktifkan link publik *.gradio.live (untuk Kaggle)")
     parser.add_argument(
         "--video_output", type=str, default="my_work/results_small/linkedin_demo.mp4",
-        help="Lokasi MP4 4:5 yang dibuat otomatis setelah try-on selesai.",
+        help="Lokasi MP4 4:5 yang dibuat automaticamente dopo try-on.",
     )
     args = parser.parse_args()
 
@@ -188,7 +188,9 @@ def main():
         elapsed = time.time() - t0
         status = f"Selesai dalam {elapsed:.1f} detik ({device}, {args.mixed_precision})."
         try:
-            video_path = create_linkedin_video(person_img, cloth_img, out_img, args.video_output)
+            video_path = create_linkedin_video(
+                person_img, cloth_img, out_img, args.video_output, garment_description=desc
+            )
             status += f" Video LinkedIn tersimpan: {video_path}"
         except Exception as exc:
             video_path = None
@@ -201,8 +203,9 @@ def main():
     with gr.Blocks(title="Mobile-VTON Demo (Studi Pakaian Indonesia)") as demo:
         gr.Markdown(
             "## Demo Virtual Try-On Mobile-VTON (Upload Gambar)\n"
-            "Upload foto orang dan baju (mis. Batik / Polo / Kaos Teks), lalu klik **Coba Baju**. "
-            "Hasil try-on dan video MP4 vertikal 4:5 untuk LinkedIn akan dibuat otomatis.\n"
+            "Upload foto orang dan baju, lalu isi deskripsi sesuai baju yang diunggah "
+            "(mis. *a dark green short-sleeve polo shirt*) sebelum klik **Coba Baju**. "
+            "Deskripsi yang sama dipakai untuk proses try-on dan teks video MP4.\n"
             "*Aksen hijau adalah elemen desain, bukan anotasi ground truth.*"
         )
         with gr.Row():
@@ -213,8 +216,9 @@ def main():
             video_out = gr.Video(label="Video LinkedIn MP4 (4:5)", format="mp4")
 
         desc_in = gr.Textbox(
-            label="Deskripsi Baju (Inggris)",
-            value="a short-sleeve brown and cream traditional Indonesian batik button-up shirt",
+            label="Deskripsi Baju (Inggris; samakan dengan baju yang diunggah)",
+            value="",
+            placeholder="a dark green short-sleeve polo shirt",
         )
         with gr.Row():
             steps_in = gr.Slider(10, 40, value=28, step=1, label="Inference Steps")

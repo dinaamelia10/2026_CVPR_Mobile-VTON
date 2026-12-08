@@ -26,6 +26,7 @@ from Mobile_VTON.pipelines.tryon_pipeline_full_cat import (
     T2IMobilePipelineV1_3_NotLoadingT5_Decoder as TryonPipeline,
 )
 from Mobile_VTON.utils.misc import get_real_path
+from my_work.scripts.linkedin_video import create_linkedin_video
 
 NEG_PROMPT = (
     "deformed, distorted, disfigured, poorly drawn, bad anatomy, wrong anatomy, extra limb, "
@@ -115,6 +116,10 @@ def main():
     parser.add_argument("--mixed_precision", type=str, default="fp16", choices=["no", "fp16", "bf16"])
     parser.add_argument("--study_dir", type=str, default="my_work/study/study_dataset")
     parser.add_argument("--share", action="store_true", help="Aktifkan link publik *.gradio.live (untuk Kaggle)")
+    parser.add_argument(
+        "--video_output", type=str, default="my_work/results_small/linkedin_demo.mp4",
+        help="Lokasi MP4 4:5 yang dibuat otomatis setelah try-on selesai.",
+    )
     args = parser.parse_args()
 
     print("Memuat model Mobile-VTON...")
@@ -124,7 +129,7 @@ def main():
 
     def run_tryon(person_img, cloth_img, cloth_desc, steps, guidance, seed):
         if person_img is None or cloth_img is None:
-            return None, "Harap masukkan foto orang (webcam/upload) dan foto baju terlebih dahulu."
+            return None, "Harap masukkan foto orang (webcam/upload) dan foto baju terlebih dahulu.", None
 
         t0 = time.time()
         person_fit = ImageOps.fit(person_img.convert("RGB"), (TARGET_W, TARGET_H), method=Image.BICUBIC)
@@ -182,21 +187,30 @@ def main():
 
         elapsed = time.time() - t0
         status = f"Selesai dalam {elapsed:.1f} detik ({device}, {args.mixed_precision})."
-        return out_img, status
+        try:
+            video_path = create_linkedin_video(person_img, cloth_img, out_img, args.video_output)
+            status += f" Video LinkedIn tersimpan: {video_path}"
+        except Exception as exc:
+            video_path = None
+            status += f" Video belum berhasil dibuat: {exc}"
+        return out_img, status, video_path
 
     presets = load_study_presets(args.study_dir)
     person_default = os.path.join(args.study_dir, "test", "image", "person_pria.jpg")
 
     with gr.Blocks(title="Mobile-VTON Demo (Studi Pakaian Indonesia)") as demo:
         gr.Markdown(
-            "## Demo Virtual Try-On Mobile-VTON (Webcam & Studi Pakaian Indonesia)\n"
-            "Ambil foto langsung dari **Webcam** atau upload gambar, pilih baju (mis. Batik / Polo / Kaos Teks), lalu klik **Coba Baju**.\n"
-            "*Basis metode: Wan et al. (CVPR 2026), lisensi CC BY-NC-SA 4.0.*"
+            "## Demo Virtual Try-On Mobile-VTON (Upload Gambar)\n"
+            "Upload foto orang dan baju (mis. Batik / Polo / Kaos Teks), lalu klik **Coba Baju**. "
+            "Hasil try-on dan video MP4 vertikal 4:5 untuk LinkedIn akan dibuat otomatis.\n"
+            "*Aksen hijau adalah elemen desain, bukan anotasi ground truth.*"
         )
         with gr.Row():
-            person_in = gr.Image(label="Foto Orang (Webcam / Upload)", type="pil", sources=["upload", "webcam"])
-            cloth_in = gr.Image(label="Foto Baju (Flat-lay)", type="pil", sources=["upload", "webcam"])
+            person_in = gr.Image(label="Foto Orang (Upload)", type="pil", sources=["upload"])
+            cloth_in = gr.Image(label="Foto Baju (Flat-lay / Upload)", type="pil", sources=["upload"])
+        with gr.Row():
             out_img = gr.Image(label="Hasil Virtual Try-On", type="pil")
+            video_out = gr.Video(label="Video LinkedIn MP4 (4:5)", format="mp4")
 
         desc_in = gr.Textbox(
             label="Deskripsi Baju (Inggris)",
@@ -207,7 +221,7 @@ def main():
             guidance_in = gr.Slider(1.0, 5.0, value=2.5, step=0.1, label="Guidance Scale")
             seed_in = gr.Number(value=42, label="Seed", precision=0)
 
-        run_btn = gr.Button("Coba Baju", variant="primary")
+        run_btn = gr.Button("Coba Baju & Buat Video LinkedIn", variant="primary")
         status_out = gr.Textbox(label="Status & Waktu Proses", interactive=False)
 
         if presets:
@@ -224,7 +238,7 @@ def main():
         run_btn.click(
             fn=run_tryon,
             inputs=[person_in, cloth_in, desc_in, steps_in, guidance_in, seed_in],
-            outputs=[out_img, status_out],
+            outputs=[out_img, status_out, video_out],
         )
 
     demo.launch(share=args.share)

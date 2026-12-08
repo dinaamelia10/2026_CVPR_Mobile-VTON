@@ -1,1 +1,16 @@
 id,kategori,person_id,garment_id,mask_ok,skor_baju,skor_orang,skor_artefak,label_gagal,catatan,rater
+01,A_Batik_Pria,person_pria,batik_01,,,,,,,rater_1
+02,A_Batik_Wanita,person_pria,batik_02,,,,,,,rater_1
+03,B_Polo_Pria,person_pria,pria_01,,,,,,,rater_1
+04,D_Kaos_Teks,person_pria,teks_01,,,,,,,rater_1
+05,E_Tunik,person_pria,tunik_01,,,,,,,rater_1
+06,A_Batik_Pria,person_wanita,batik_01,,,,,,,rater_1
+07,A_Batik_Wanita,person_wanita,batik_02,,,,,,,rater_1
+08,B_Polo_Pria,person_wanita,pria_01,,,,,,,rater_1
+09,D_Kaos_Teks,person_wanita,teks_01,,,,,,,rater_1
+10,E_Tunik,person_wanita,tunik_01,,,,,,,rater_1
+11,C_Hijab_Batik_Pria,person_hijab,batik_01,,,,,,,rater_1
+12,C_Hijab_Batik_Wanita,person_hijab,batik_02,,,,,,,rater_1
+13,C_Hijab_Polo,person_hijab,pria_01,,,,,,,rater_1
+14,C_Hijab_Kaos_Teks,person_hijab,teks_01,,,,,,,rater_1
+15,C_Hijab_Tunik,person_hijab,tunik_01,,,,,,,rater_1
